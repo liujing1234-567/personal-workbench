@@ -180,11 +180,13 @@
         <div class="finance-item detail-item ${f.done ? 'done' : ''}">
           <button class="finance-check ${f.done ? 'done' : ''}" data-id="${f.id}" data-action="check" aria-label="标记完成">✓</button>
           <div class="finance-info">
-            <div class="finance-name">${this.escape(f.name)}</div>
-            <div class="finance-meta">
-              <span class="platform-tag ${p.cls}">${p.name}</span>
-                ${this.supportsPublishStatus(f.platform) ? this.renderStatusSelect(f) : ''}
-            </div>
+            <div class="finance-name-row">
+                ${this.supportsPublishStatus(f.platform, f.date) ? this.renderStatusSelect(f) : ''}
+                <div class="finance-name">${this.escape(f.name)}</div>
+              </div>
+              <div class="finance-meta">
+                <span class="platform-tag ${p.cls}">${p.name}</span>
+              </div>
           </div>
           <div class="finance-amount">¥${Number(f.amount).toLocaleString()}</div>
           <button class="finance-edit" data-id="${f.id}" data-action="edit" aria-label="修改">✏️</button>
@@ -193,15 +195,16 @@
       `;
     },
 
-    supportsPublishStatus(platform) {
-      return platform === 'xhs' || platform === 'dy';
+    supportsPublishStatus(platform, date) {
+      return (platform === 'xhs' || platform === 'dy') && String(date || '').startsWith('2027');
     },
 
     syncPublishStatusField() {
       const platform = document.getElementById('recPlatform');
       const field = document.getElementById('recPublishStatusField');
+      const month = document.getElementById('recMonth');
       if (platform && field) {
-        field.style.display = this.supportsPublishStatus(platform.value) ? '' : 'none';
+        field.style.display = this.supportsPublishStatus(platform.value, month ? month.value : '') ? '' : 'none';
       }
     },
 
@@ -220,10 +223,12 @@
           <div class="finance-item ${f.done ? 'done' : ''}">
             <button class="finance-check ${f.done ? 'done' : ''}" data-id="${f.id}" data-action="check" aria-label="标记完成">✓</button>
             <div class="finance-info">
-              <div class="finance-name">${this.escape(f.name)}</div>
+              <div class="finance-name-row">
+                ${this.supportsPublishStatus(f.platform, f.date) ? this.renderStatusSelect(f) : ''}
+                <div class="finance-name">${this.escape(f.name)}</div>
+              </div>
               <div class="finance-meta">
                 <span class="platform-tag ${p.cls}">${p.name}</span>
-                ${this.supportsPublishStatus(f.platform) ? this.renderStatusSelect(f) : ''}
               </div>
             </div>
             <div class="finance-amount">¥${Number(f.amount).toLocaleString()}</div>
@@ -244,6 +249,8 @@
       const yearTabs = document.getElementById('financeYearTabs');
       const recPlatform = document.getElementById('recPlatform');
       if (recPlatform) recPlatform.onchange = () => this.syncPublishStatusField();
+      const recMonth = document.getElementById('recMonth');
+      if (recMonth) recMonth.onchange = () => this.syncPublishStatusField();
 
       if (yearTabs) {
         yearTabs.onclick = (e) => {
@@ -321,13 +328,13 @@
         if (this.state.editingId) {
           Store.updateFinance(this.state.editingId, {
             name, platform, amount: Number(amount), date: monthVal,
-            ...(this.supportsPublishStatus(platform) ? { publishStatus } : {})
+            ...(this.supportsPublishStatus(platform, monthVal) ? { publishStatus } : {})
           });
           App.toast('已修改 ✓');
         } else {
           Store.addFinance({
             name, platform, amount: Number(amount), date: monthVal,
-            ...(this.supportsPublishStatus(platform) ? { publishStatus } : {})
+            ...(this.supportsPublishStatus(platform, monthVal) ? { publishStatus } : {})
           });
           App.toast('收入记录已添加 💰');
         }

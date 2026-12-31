@@ -1815,3 +1815,20 @@ input, textarea, select {
   font-size: 15px;
   font-weight: 700;
 }
+
+.finance-name-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin-bottom: 2px;
+}
+.finance-name-row .finance-name {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+.finance-name-row .finance-status-select {
+  flex: 0 0 auto;
+  margin-left: 0;
+}
