@@ -114,6 +114,13 @@
                 <option value="published">已发布</option>
               </select>
             </div>
+            <div class="field" id="recPaymentStatusField">
+              <label class="field-label">结款状态</label>
+              <select class="select" id="recPaymentStatus">
+                <option value="pending">待结款</option>
+                <option value="paid">已结款</option>
+              </select>
+            </div>
             <div class="field">
               <label class="field-label">收入金额（元）</label>
               <input type="number" class="input" id="recAmount" placeholder="0" min="0" step="0.01" />
@@ -177,9 +184,8 @@
     renderDetailItem(f) {
       const p = this.platformLabels[f.platform] || { name: f.platform, cls: '' };
       return `
-        <div class="finance-item detail-item ${f.done ? 'done' : ''} ${this.supportsPublishStatus(f.platform, f.date) ? 'has-status' : ''}">
-          <button class="finance-check ${f.done ? 'done' : ''}" data-id="${f.id}" data-action="check" aria-label="标记完成">✓</button>
-          ${this.supportsPublishStatus(f.platform, f.date) ? this.renderStatusSelect(f) : ''}
+        <div class="finance-item detail-item ${f.done ? 'done' : ''} ${this.getStatusClass(f)}">
+          ${this.renderStatusGroup(f)}
           <div class="finance-info">
             <div class="finance-name">${this.escape(f.name)}</div>
             <div class="finance-meta">
@@ -197,12 +203,45 @@
       return (platform === 'xhs' || platform === 'dy') && String(date || '').startsWith('2027');
     },
 
+    supportsPaymentStatus(date) {
+      return String(date || '').startsWith('2027');
+    },
+
+    getStatusClass(f) {
+      const publish = this.supportsPublishStatus(f.platform, f.date);
+      const payment = this.supportsPaymentStatus(f.date);
+      return payment ? (publish ? 'has-status both-status' : 'has-status payment-only') : '';
+    },
+
+    renderStatusGroup(f) {
+      const publish = this.supportsPublishStatus(f.platform, f.date);
+      const payment = this.supportsPaymentStatus(f.date);
+      if (!payment) return '';
+      return '<div class="finance-status-group">' +
+        (publish ? this.renderStatusSelect(f) : '') +
+        this.renderPaymentStatusSelect(f) +
+        '</div>';
+    },
+
+    renderPaymentStatusSelect(f) {
+      const status = f.paymentStatus === 'paid' ? 'paid' : 'pending';
+      return `<select class="finance-status-select payment ${status}" data-id="${f.id}" data-action="payment-status" aria-label="修改结款状态">
+        <option value="pending" ${status === 'pending' ? 'selected' : ''}>待结款</option>
+        <option value="paid" ${status === 'paid' ? 'selected' : ''}>已结款</option>
+      </select>`;
+    },
+
     syncPublishStatusField() {
       const platform = document.getElementById('recPlatform');
       const field = document.getElementById('recPublishStatusField');
       const month = document.getElementById('recMonth');
+      const paymentField = document.getElementById('recPaymentStatusField');
+      const date = month ? month.value : '';
       if (platform && field) {
-        field.style.display = this.supportsPublishStatus(platform.value, month ? month.value : '') ? '' : 'none';
+        field.style.display = this.supportsPublishStatus(platform.value, date) ? '' : 'none';
+      }
+      if (paymentField) {
+        paymentField.style.display = this.supportsPaymentStatus(date) ? '' : 'none';
       }
     },
 
@@ -218,9 +257,8 @@
       return list.map(f => {
         const p = this.platformLabels[f.platform] || { name: f.platform, cls: '' };
         return `
-          <div class="finance-item ${f.done ? 'done' : ''} ${this.supportsPublishStatus(f.platform, f.date) ? 'has-status' : ''}">
-            <button class="finance-check ${f.done ? 'done' : ''}" data-id="${f.id}" data-action="check" aria-label="标记完成">✓</button>
-            ${this.supportsPublishStatus(f.platform, f.date) ? this.renderStatusSelect(f) : ''}
+          <div class="finance-item ${f.done ? 'done' : ''} ${this.getStatusClass(f)}">
+            ${this.renderStatusGroup(f)}
             <div class="finance-info">
               <div class="finance-name">${this.escape(f.name)}</div>
               <div class="finance-meta">
@@ -300,6 +338,7 @@
           document.getElementById('recName').value = item.name;
           document.getElementById('recPlatform').value = item.platform;
           document.getElementById('recPublishStatus').value = item.publishStatus === 'published' ? 'published' : 'pending';
+          document.getElementById('recPaymentStatus').value = item.paymentStatus === 'paid' ? 'paid' : 'pending';
           this.syncPublishStatusField();
           document.getElementById('recAmount').value = item.amount;
           document.getElementById('recMonth').value = item.date;
@@ -314,6 +353,7 @@
         const name = document.getElementById('recName').value.trim();
         const platform = document.getElementById('recPlatform').value;
         const publishStatus = document.getElementById('recPublishStatus').value;
+        const paymentStatus = document.getElementById('recPaymentStatus').value;
         const amount = document.getElementById('recAmount').value;
         const monthVal = document.getElementById('recMonth').value;
 
@@ -324,13 +364,15 @@
         if (this.state.editingId) {
           Store.updateFinance(this.state.editingId, {
             name, platform, amount: Number(amount), date: monthVal,
-            ...(this.supportsPublishStatus(platform, monthVal) ? { publishStatus } : {})
+            ...(this.supportsPublishStatus(platform, monthVal) ? { publishStatus } : {}),
+            ...(this.supportsPaymentStatus(monthVal) ? { paymentStatus } : {})
           });
           App.toast('已修改 ✓');
         } else {
           Store.addFinance({
             name, platform, amount: Number(amount), date: monthVal,
-            ...(this.supportsPublishStatus(platform, monthVal) ? { publishStatus } : {})
+            ...(this.supportsPublishStatus(platform, monthVal) ? { publishStatus } : {}),
+            ...(this.supportsPaymentStatus(monthVal) ? { paymentStatus } : {})
           });
           App.toast('收入记录已添加 💰');
         }
@@ -344,11 +386,12 @@
       // 本月明细操作
       list.onchange = (e) => {
         const statusSelect = e.target.closest('[data-action="status"]');
-        if (!statusSelect) return;
-        this.updatePublishStatus(statusSelect.dataset.id, statusSelect.value);
+        if (statusSelect) return this.updatePublishStatus(statusSelect.dataset.id, statusSelect.value);
+        const paymentSelect = e.target.closest('[data-action="payment-status"]');
+        if (paymentSelect) return this.updatePaymentStatus(paymentSelect.dataset.id, paymentSelect.value);
       };
       list.onclick = (e) => {
-        if (e.target.closest('[data-action="status"]')) return;
+        if (e.target.closest('[data-action="status"], [data-action="payment-status"]')) return;
         const checkBtn = e.target.closest('[data-action="check"]');
         if (checkBtn) {
           this.toggleDone(checkBtn.dataset.id);
@@ -370,11 +413,12 @@
       // 每月汇总行：展开/收起 + 明细操作
       monthlyList.onchange = (e) => {
         const statusSelect = e.target.closest('[data-action="status"]');
-        if (!statusSelect) return;
-        this.updatePublishStatus(statusSelect.dataset.id, statusSelect.value);
+        if (statusSelect) return this.updatePublishStatus(statusSelect.dataset.id, statusSelect.value);
+        const paymentSelect = e.target.closest('[data-action="payment-status"]');
+        if (paymentSelect) return this.updatePaymentStatus(paymentSelect.dataset.id, paymentSelect.value);
       };
       monthlyList.onclick = (e) => {
-        if (e.target.closest('[data-action="status"]')) return;
+        if (e.target.closest('[data-action="status"], [data-action="payment-status"]')) return;
         const checkBtn = e.target.closest('[data-action="check"]');
         if (checkBtn) {
           this.toggleDone(checkBtn.dataset.id);
@@ -408,6 +452,14 @@
       Store.updateFinance(id, { publishStatus: status });
       this.render();
       App.toast(status === 'published' ? '已标记为已发布 ✓' : '已标记为待发布');
+    },
+
+    // 修改收入项目的结款状态
+    updatePaymentStatus(id, status) {
+      if (status !== 'pending' && status !== 'paid') return;
+      Store.updateFinance(id, { paymentStatus: status });
+      this.render();
+      App.toast(status === 'paid' ? '已标记为已结款 ✓' : '已标记为待结款');
     },
 
     // 切换收入记录打勾状态（苹果备忘录样式）

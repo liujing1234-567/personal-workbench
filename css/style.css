@@ -1847,13 +1847,34 @@ input, textarea, select {
   margin-left: 0;
 }
 
+
 .finance-item.has-status {
   display: grid;
-  grid-template-columns: 22px 88px minmax(0, 1fr) auto 28px 28px;
+  grid-template-columns: var(--finance-status-width) minmax(0, 1fr) auto 28px 28px;
   gap: 8px;
 }
-.finance-item.has-status > .finance-status-select {
-  width: 88px;
-  max-width: 88px;
+.finance-item.has-status.both-status { --finance-status-width: 150px; }
+.finance-item.has-status.payment-only { --finance-status-width: 72px; }
+.finance-status-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.finance-status-group .finance-status-select {
+  width: 72px;
+  max-width: 72px;
   margin-left: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+  font-size: 10px;
+}
+.finance-status-group .payment {
+  width: 72px;
+  max-width: 72px;
+}
+.finance-status-select.paid {
+  color: #2E7D74;
+  background: #E4F3EE;
+  border-color: #B8DCD2;
 }
