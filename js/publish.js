@@ -4,7 +4,8 @@
     state: {
       view: 'daily',       // daily | monthly | yearly
       currentMonth: '',
-      selectedDate: ''
+      selectedDate: '',
+      selectedYear: 2027
     },
 
     // 4个账号定义（与选题池/灵感记录对应）
@@ -16,8 +17,37 @@
     ],
 
     init() {
-      this.state.currentMonth = Store.month();
-      this.state.selectedDate = Store.today();
+      const now = new Date();
+      const year = now.getFullYear() >= 2027 ? now.getFullYear() : 2027;
+      this.state.selectedYear = year;
+      this.state.currentMonth = `${year}-01`;
+      this.state.selectedDate = `${year}-01-01`;
+    },
+
+    getAvailableYears() {
+      const currentYear = new Date().getFullYear();
+      return Array.from(new Set([2026, 2027, currentYear])).sort((a, b) => a - b);
+    },
+
+    renderYearTabs(activeView) {
+      return '<div class="pub-year-tabs" id="pubYearTabs">' +
+        this.getAvailableYears().map(year =>
+          `<button class="pub-year-tab ${year === this.state.selectedYear ? 'active' : ''}" data-year="${year}" ${year === this.state.selectedYear ? 'aria-current="true"' : ''}>${year} 年</button>`
+        ).join('') +
+        '</div>';
+    },
+
+    selectDate(date) {
+      this.state.selectedDate = date;
+      this.state.selectedYear = Number(date.slice(0, 4));
+      this.state.currentMonth = date.slice(0, 7);
+      this.render();
+    },
+
+    shiftWeek(offset) {
+      const d = new Date(this.state.selectedDate + 'T12:00:00');
+      d.setDate(d.getDate() + offset * 7);
+      this.selectDate(this.formatDate(d));
     },
 
     render() {
@@ -64,8 +94,14 @@
         '</div>';
       }
 
+      const weekStart = weekDates[0];
+      const weekEnd = weekDates[weekDates.length - 1];
+      const weekLabel = this.getWeekLabel(weekStart, weekEnd);
       const html = '<div class="page">' +
         '<div class="page-header"><div><div class="page-title">发布更新</div><div class="page-sub">记录每日各账号发布情况</div></div></div>' +
+
+        // 年份切换
+        this.renderYearTabs('daily') +
 
         // 视图切换
         '<div class="pub-view-tabs">' +
@@ -74,8 +110,13 @@
           '<button class="pub-view-tab" data-v="yearly">年报表</button>' +
         '</div>' +
 
-        // 周日期选择器
-        '<div class="pub-week-strip"><div class="pub-week-inner">' + weekHtml + '</div></div>' +
+        // 周日期选择器：支持按钮与左右滑动翻周
+        '<div class="pub-week-nav">' +
+          '<button class="pub-week-arrow" data-shift="-1" aria-label="上一周">‹</button>' +
+          '<span class="pub-week-label">' + weekLabel + '</span>' +
+          '<button class="pub-week-arrow" data-shift="1" aria-label="下一周">›</button>' +
+        '</div>' +
+        '<div class="pub-week-strip" id="pubWeekStrip"><div class="pub-week-inner">' + weekHtml + '</div></div>' +
 
         // 账号列表
         '<div class="pub-cards">' + cardsHtml + '</div>' +
@@ -137,6 +178,8 @@
       const html = '<div class="page">' +
         '<div class="page-header"><div><div class="page-title">月报表</div></div></div>' +
 
+        this.renderYearTabs('monthly') +
+
         '<div class="pub-view-tabs">' +
           '<button class="pub-view-tab" data-v="daily">每日打卡</button>' +
           '<button class="pub-view-tab active" data-v="monthly">月报表</button>' +
@@ -158,7 +201,7 @@
 
     // ===== 年报表视图 =====
     renderYearly() {
-      const year = String(new Date().getFullYear());
+      const year = String(this.state.selectedYear);
       let monthsHtml = '';
       for (let m = 1; m <= 12; m++) {
         const mm = year + '-' + String(m).padStart(2, '0');
@@ -185,6 +228,8 @@
       const html = '<div class="page">' +
         '<div class="page-header"><div><div class="page-title">年报表 · ' + year + '年</div></div></div>' +
 
+        this.renderYearTabs('yearly') +
+
         '<div class="pub-view-tabs">' +
           '<button class="pub-view-tab" data-v="daily">每日打卡</button>' +
           '<button class="pub-view-tab" data-v="monthly">月报表</button>' +
@@ -202,6 +247,16 @@
     },
 
     // ===== 工具方法 =====
+    getWeekLabel(start, end) {
+      const startDate = new Date(start + 'T12:00:00');
+      const endDate = new Date(end + 'T12:00:00');
+      const startText = `${startDate.getFullYear()}年${startDate.getMonth() + 1}月${startDate.getDate()}日`;
+      const endText = start.slice(0, 7) === end.slice(0, 7)
+        ? `${endDate.getDate()}日`
+        : `${endDate.getFullYear()}年${endDate.getMonth() + 1}月${endDate.getDate()}日`;
+      return startText + ' - ' + endText;
+    },
+
     getWeekDates(dateStr) {
       const d = new Date(dateStr);
       const dow = d.getDay(); // 0=Sun
@@ -240,8 +295,33 @@
 
     // ===== 事件绑定 =====
     bindDaily() {
-      // 视图切换标签
+      // 视图与年份切换
       this.bindViewTabs();
+      this.bindYearTabs();
+
+      // 上一周 / 下一周
+      document.querySelectorAll('.pub-week-arrow').forEach(btn => {
+        btn.onclick = () => this.shiftWeek(Number(btn.dataset.shift));
+      });
+
+      // 左右滑动切换周（横向位移超过40px且大于纵向位移时触发）
+      const swipeStrip = document.getElementById('pubWeekStrip');
+      if (swipeStrip) {
+        let startX = 0, startY = 0, tracking = false;
+        swipeStrip.addEventListener('pointerdown', (e) => {
+          startX = e.clientX; startY = e.clientY; tracking = true;
+        });
+        swipeStrip.addEventListener('pointerup', (e) => {
+          if (!tracking) return;
+          tracking = false;
+          const dx = e.clientX - startX;
+          const dy = e.clientY - startY;
+          if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            this.shiftWeek(dx < 0 ? 1 : -1);
+          }
+        });
+        swipeStrip.addEventListener('pointercancel', () => { tracking = false; });
+      }
 
       // 日期选择
       const strip = document.querySelector('.pub-week-strip');
@@ -269,8 +349,9 @@
     },
 
     bindMonthly() {
-      // 视图切换
+      // 视图与年份切换
       this.bindViewTabs();
+      this.bindYearTabs();
 
       // 月份导航
       document.querySelectorAll('.pub-nav-btn').forEach(btn => {
@@ -291,13 +372,31 @@
 
     bindYearly() {
       this.bindViewTabs();
+      this.bindYearTabs();
       // 点击某月跳到月报
       document.querySelectorAll('.pub-y-label').forEach(th => {
         th.style.cursor = 'pointer';
         th.onclick = () => {
           const mNum = th.textContent.replace('月','');
-          this.state.currentMonth = new Date().getFullYear() + '-' + mNum.padStart(2,'0');
+          this.state.currentMonth = this.state.selectedYear + '-' + mNum.padStart(2,'0');
           this.state.view = 'monthly';
+          this.render();
+        };
+      });
+    },
+
+    bindYearTabs() {
+      document.querySelectorAll('.pub-year-tab').forEach(tab => {
+        tab.onclick = () => {
+          const year = Number(tab.dataset.year);
+          if (year === this.state.selectedYear) return;
+          this.state.selectedYear = year;
+          if (this.state.view === 'daily') {
+            this.state.selectedDate = `${year}-01-01`;
+            this.state.currentMonth = `${year}-01`;
+          } else if (this.state.view === 'monthly') {
+            this.state.currentMonth = `${year}-01`;
+          }
           this.render();
         };
       });
