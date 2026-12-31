@@ -12,7 +12,7 @@
       { id: 'dy-beauty',   name: '在下肥兔兔', icon: '🎵', desc: '抖音颜值手势舞', color: '#8B4A4A' },
       { id: 'xhs-beauty',  name: '在下肥兔兔', icon: '📕', desc: '小红书颜值变美', color: '#C47A7A' },
       { id: 'xhs-home',    name: '长耳仔仔',   icon: '🏠', desc: '家居博主',     color: '#5C7F4F' },
-      { id: 'xhs-growth',  name: '兔沫柔',     icon: '✨', desc: '女性成长',     color: '#5B3A7A' }
+      { id: 'xhs-growth',  name: '肥兔兔兔',   icon: '✨', desc: '抖音颜值变美', color: '#5B3A7A' }
     ],
 
     init() {

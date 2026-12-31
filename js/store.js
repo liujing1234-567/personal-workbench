@@ -339,8 +339,8 @@
       return list;
     },
 
-    getMonthStats() {
-      const m = this.month();
+    getMonthStats(monthStr = this.month()) {
+      const m = monthStr;
       const list = this.getFinances().filter(f => f.date && f.date.startsWith(m));
       const total = list.reduce((sum, f) => sum + Number(f.amount || 0), 0);
       // 合作数只算小红书和抖音，不算「其他」
@@ -363,8 +363,8 @@
     },
 
     // 年度统计
-    getYearStats() {
-      const y = String(new Date().getFullYear());
+    getYearStats(year = String(new Date().getFullYear())) {
+      const y = String(year);
       const list = this.getFinances().filter(f => f.date && f.date.startsWith(y));
       const total = list.reduce((sum, f) => sum + Number(f.amount || 0), 0);
       const count = list.length;

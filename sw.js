@@ -1,5 +1,5 @@
 // Service Worker - 离线缓存
-const CACHE_NAME = 'workbench-v1';
+const CACHE_NAME = 'workbench-v3-20261231';
 const ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,9 @@ const ASSETS = [
   './js/topics.js',
   './js/inspiration.js',
   './js/finance.js',
+  './js/publish.js',
+  './js/config.js',
+  './js/sync.js',
   './js/app.js',
   './icons/icon-192.png',
   './icons/icon-512.png'

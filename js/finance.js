@@ -4,7 +4,9 @@
     state: {
       showForm: false,
       editingId: null,        // 正在编辑的记录 ID
-      expandedMonth: null
+      expandedMonth: null,
+      selectedYear: new Date().getFullYear(),
+      selectedMonth: ''
     },
 
     platformLabels: {
@@ -14,11 +16,23 @@
     },
 
     render() {
-      const stats = Store.getMonthStats();
-      const yearStats = Store.getYearStats();
-      const m = Store.month();
-      const y = new Date().getFullYear();
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      if (!this.state.selectedMonth) {
+        const currentMonth = String(now.getMonth() + 1).padStart(2, '0');
+        this.state.selectedMonth = this.state.selectedYear === currentYear
+          ? `${currentYear}-${currentMonth}`
+          : `${this.state.selectedYear}-01`;
+      }
+      const y = this.state.selectedYear;
+      const m = this.state.selectedMonth;
+      const stats = Store.getMonthStats(m);
+      const yearStats = Store.getYearStats(y);
       const list = stats.list;
+      const availableYears = Array.from(new Set([2026, 2027, currentYear])).sort((a, b) => a - b);
+      const yearTabsHtml = availableYears.map(year => `
+        <button class="finance-year-tab ${year === y ? 'active' : ''}" data-year="${year}">${year} 年</button>
+      `).join('');
 
       // 生成全年 12 个月每月收入行
       const monthlyRows = [];
@@ -33,7 +47,7 @@
         ? `<div class="empty" style="padding:20px;"><div class="empty-icon">📈</div><div>暂无历史月份收入</div></div>`
         : monthlyRows.map(r => this.renderMonthRow(r, maxTotal)).join('');
 
-      const currentMonthVal = Store.month();
+      const currentMonthVal = m;
       const formTitle = this.state.editingId ? '✏️ 修改收入记录' : '➕ 新增收入记录';
 
       const html = `
@@ -44,6 +58,8 @@
               <div class="page-sub">${y} 年 · ${m} 本月</div>
             </div>
           </div>
+
+          <div class="finance-year-tabs" id="financeYearTabs">${yearTabsHtml}</div>
 
           <div class="stats-row">
             <div class="stat-card big">
@@ -89,6 +105,13 @@
                 <option value="xhs">小红书</option>
                 <option value="dy">抖音</option>
                 <option value="other">其他（计入总收入，不计合作数）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label">发布状态</label>
+              <select class="select" id="recPublishStatus">
+                <option value="pending">待发布</option>
+                <option value="published">已发布</option>
               </select>
             </div>
             <div class="field">
@@ -160,6 +183,7 @@
             <div class="finance-name">${this.escape(f.name)}</div>
             <div class="finance-meta">
               <span class="platform-tag ${p.cls}">${p.name}</span>
+                ${this.renderStatusSelect(f)}
             </div>
           </div>
           <div class="finance-amount">¥${Number(f.amount).toLocaleString()}</div>
@@ -167,6 +191,14 @@
           <div class="finance-delete" data-id="${f.id}" data-action="delete" aria-label="删除">×</div>
         </div>
       `;
+    },
+
+    renderStatusSelect(f) {
+      const status = f.publishStatus === 'published' ? 'published' : 'pending';
+      return `<select class="finance-status-select ${status}" data-id="${f.id}" data-action="status" aria-label="修改发布状态">
+        <option value="pending" ${status === 'pending' ? 'selected' : ''}>待发布</option>
+        <option value="published" ${status === 'published' ? 'selected' : ''}>已发布</option>
+      </select>`;
     },
 
     renderList(list) {
@@ -179,6 +211,7 @@
               <div class="finance-name">${this.escape(f.name)}</div>
               <div class="finance-meta">
                 <span class="platform-tag ${p.cls}">${p.name}</span>
+                ${this.renderStatusSelect(f)}
               </div>
             </div>
             <div class="finance-amount">¥${Number(f.amount).toLocaleString()}</div>
@@ -196,6 +229,34 @@
       const cancelBtn = document.getElementById('cancelBtn');
       const list = document.getElementById('financeList');
       const monthlyList = document.getElementById('monthlyList');
+      const yearTabs = document.getElementById('financeYearTabs');
+
+      if (yearTabs) {
+        yearTabs.onclick = (e) => {
+          const tab = e.target.closest('.finance-year-tab');
+          if (!tab) return;
+          const year = Number(tab.dataset.year);
+          if (year === this.state.selectedYear) return;
+          this.state.selectedYear = year;
+          const currentYear = new Date().getFullYear();
+          const currentMonth = String(new Date().getMonth() + 1).padStart(2, '0');
+          if (year === currentYear) {
+            this.state.selectedMonth = `${year}-${currentMonth}`;
+          } else {
+            const recordedMonths = Store.getFinances()
+              .map(f => String(f.date || '').slice(0, 7))
+              .filter(month => month.startsWith(`${year}-`))
+              .sort();
+            this.state.selectedMonth = recordedMonths.length
+              ? recordedMonths[recordedMonths.length - 1]
+              : `${year}-01`;
+          }
+          this.state.expandedMonth = null;
+          this.state.showForm = false;
+          this.state.editingId = null;
+          this.render();
+        };
+      }
 
       const showForm = () => {
         this.state.showForm = true;
@@ -220,6 +281,7 @@
         setTimeout(() => {
           document.getElementById('recName').value = item.name;
           document.getElementById('recPlatform').value = item.platform;
+          document.getElementById('recPublishStatus').value = item.publishStatus === 'published' ? 'published' : 'pending';
           document.getElementById('recAmount').value = item.amount;
           document.getElementById('recMonth').value = item.date;
           document.getElementById('recName').focus();
@@ -232,6 +294,7 @@
       saveBtn.onclick = () => {
         const name = document.getElementById('recName').value.trim();
         const platform = document.getElementById('recPlatform').value;
+        const publishStatus = document.getElementById('recPublishStatus').value;
         const amount = document.getElementById('recAmount').value;
         const monthVal = document.getElementById('recMonth').value;
 
@@ -240,19 +303,27 @@
         if (!monthVal) return App.toast('请选择月份');
 
         if (this.state.editingId) {
-          Store.updateFinance(this.state.editingId, { name, platform, amount: Number(amount), date: monthVal });
+          Store.updateFinance(this.state.editingId, { name, platform, publishStatus, amount: Number(amount), date: monthVal });
           App.toast('已修改 ✓');
         } else {
-          Store.addFinance({ name, platform, amount: Number(amount), date: monthVal });
+          Store.addFinance({ name, platform, publishStatus, amount: Number(amount), date: monthVal });
           App.toast('收入记录已添加 💰');
         }
         this.state.editingId = null;
         this.state.showForm = false;
+        this.state.selectedYear = Number(monthVal.slice(0, 4));
+        this.state.selectedMonth = monthVal.slice(0, 7);
         this.render();
       };
 
       // 本月明细操作
+      list.onchange = (e) => {
+        const statusSelect = e.target.closest('[data-action="status"]');
+        if (!statusSelect) return;
+        this.updatePublishStatus(statusSelect.dataset.id, statusSelect.value);
+      };
       list.onclick = (e) => {
+        if (e.target.closest('[data-action="status"]')) return;
         const checkBtn = e.target.closest('[data-action="check"]');
         if (checkBtn) {
           this.toggleDone(checkBtn.dataset.id);
@@ -272,7 +343,13 @@
       };
 
       // 每月汇总行：展开/收起 + 明细操作
+      monthlyList.onchange = (e) => {
+        const statusSelect = e.target.closest('[data-action="status"]');
+        if (!statusSelect) return;
+        this.updatePublishStatus(statusSelect.dataset.id, statusSelect.value);
+      };
       monthlyList.onclick = (e) => {
+        if (e.target.closest('[data-action="status"]')) return;
         const checkBtn = e.target.closest('[data-action="check"]');
         if (checkBtn) {
           this.toggleDone(checkBtn.dataset.id);
@@ -298,6 +375,14 @@
         this.state.expandedMonth = this.state.expandedMonth === month ? null : month;
         this.render();
       };
+    },
+
+    // 修改收入项目的发布状态
+    updatePublishStatus(id, status) {
+      if (status !== 'pending' && status !== 'published') return;
+      Store.updateFinance(id, { publishStatus: status });
+      this.render();
+      App.toast(status === 'published' ? '已标记为已发布 ✓' : '已标记为待发布');
     },
 
     // 切换收入记录打勾状态（苹果备忘录样式）

@@ -2,7 +2,7 @@
 (function() {
   const Inspiration = {
     state: {
-      filter: 'dy-beauty',
+      filter: 'xhs-beauty',
       editingId: null,
       // 选题汇总编辑状态
       editingTopicId: null,
@@ -10,14 +10,12 @@
     },
 
     catLabels: {
-      'dy-beauty': '🎵在下肥兔兔',
       'xhs-beauty': '📕在下肥兔兔',
       'xhs-home': '🏠长耳仔仔',
       'xhs-growth': '✨兔沫柔'
     },
 
     catColors: {
-      'dy-beauty': 'tag',
       'xhs-beauty': 'tag-pink',
       'xhs-home': 'tag-blue',
       'xhs-growth': 'tag-warning'
@@ -143,7 +141,7 @@
 
     renderList(list) {
       return list.map(i => {
-        const catName = this.catLabels[i.category] || '🎵在下肥兔兔';
+        const catName = this.catLabels[i.category] || '📕在下肥兔兔';
         const catColor = this.catColors[i.category] || 'tag';
         const updated = i.updatedAt ? ` · 编辑过` : '';
         return `

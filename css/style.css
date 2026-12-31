@@ -1698,3 +1698,56 @@ input, textarea, select {
   color: #fff;
   font-weight: 700;
 }
+
+/* ============================
+   金库年份切换与发布状态
+   ============================ */
+.finance-year-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 4px;
+  background: var(--module-soft);
+  border-radius: 999px;
+}
+.finance-year-tab {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text-light);
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.finance-year-tab.active {
+  background: var(--module-primary);
+  color: #fff;
+  box-shadow: var(--shadow-sm);
+}
+.finance-status-select {
+  margin-left: 8px;
+  max-width: 96px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 7px;
+  font-size: 11px;
+  line-height: 1.3;
+  cursor: pointer;
+  outline: none;
+}
+.finance-status-select.pending {
+  color: #9A6A18;
+  background: #FFF4DB;
+  border-color: #EAD19A;
+}
+.finance-status-select.published {
+  color: #2E7D74;
+  background: #E4F3EE;
+  border-color: #B8DCD2;
+}
+.finance-status-select:focus {
+  box-shadow: 0 0 0 2px var(--module-soft);
+}
