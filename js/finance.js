@@ -177,7 +177,7 @@
     renderDetailItem(f) {
       const p = this.platformLabels[f.platform] || { name: f.platform, cls: '' };
       return `
-        <div class="finance-item detail-item ${f.done ? 'done' : ''}">
+        <div class="finance-item detail-item ${f.done ? 'done' : ''} ${this.supportsPublishStatus(f.platform, f.date) ? 'has-status' : ''}">
           <button class="finance-check ${f.done ? 'done' : ''}" data-id="${f.id}" data-action="check" aria-label="标记完成">✓</button>
           ${this.supportsPublishStatus(f.platform, f.date) ? this.renderStatusSelect(f) : ''}
           <div class="finance-info">
@@ -218,7 +218,7 @@
       return list.map(f => {
         const p = this.platformLabels[f.platform] || { name: f.platform, cls: '' };
         return `
-          <div class="finance-item ${f.done ? 'done' : ''}">
+          <div class="finance-item ${f.done ? 'done' : ''} ${this.supportsPublishStatus(f.platform, f.date) ? 'has-status' : ''}">
             <button class="finance-check ${f.done ? 'done' : ''}" data-id="${f.id}" data-action="check" aria-label="标记完成">✓</button>
             ${this.supportsPublishStatus(f.platform, f.date) ? this.renderStatusSelect(f) : ''}
             <div class="finance-info">
