@@ -185,6 +185,7 @@
       const p = this.platformLabels[f.platform] || { name: f.platform, cls: '' };
       return `
         <div class="finance-item detail-item ${f.done ? 'done' : ''} ${this.getStatusClass(f)}">
+          ${String(f.date || '').startsWith('2026') ? `<button class="finance-check ${f.done ? 'done' : ''}" data-id="${f.id}" data-action="check" aria-label="标记完成">✓</button>` : ''}
           ${this.renderStatusGroup(f)}
           <div class="finance-info">
             <div class="finance-name">${this.escape(f.name)}</div>
@@ -259,6 +260,7 @@
         const p = this.platformLabels[f.platform] || { name: f.platform, cls: '' };
         return `
           <div class="finance-item ${f.done ? 'done' : ''} ${this.getStatusClass(f)}">
+            ${String(f.date || '').startsWith('2026') ? `<button class="finance-check ${f.done ? 'done' : ''}" data-id="${f.id}" data-action="check" aria-label="标记完成">✓</button>` : ''}
             ${this.renderStatusGroup(f)}
             <div class="finance-info">
               <div class="finance-name">${this.escape(f.name)}</div>
