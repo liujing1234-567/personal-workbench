@@ -217,7 +217,8 @@
       const publish = this.supportsPublishStatus(f.platform, f.date);
       const payment = this.supportsPaymentStatus(f.date);
       if (!payment) return '';
-      return '<div class="finance-status-group">' +
+      const groupWidth = publish ? 132 : 64;
+      return `<div class="finance-status-group" style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:4px;width:${groupWidth}px;min-width:${groupWidth}px;max-width:${groupWidth}px;flex:0 0 ${groupWidth}px;white-space:nowrap;">` +
         (publish ? this.renderStatusSelect(f) : '') +
         this.renderPaymentStatusSelect(f) +
         '</div>';
@@ -225,7 +226,7 @@
 
     renderPaymentStatusSelect(f) {
       const status = f.paymentStatus === 'paid' ? 'paid' : 'pending';
-      return `<select class="finance-status-select payment ${status}" data-id="${f.id}" data-action="payment-status" aria-label="修改结款状态">
+      return `<select class="finance-status-select payment ${status}" style="width:64px;max-width:64px;flex:0 0 64px;" data-id="${f.id}" data-action="payment-status" aria-label="修改结款状态">
         <option value="pending" ${status === 'pending' ? 'selected' : ''}>待结款</option>
         <option value="paid" ${status === 'paid' ? 'selected' : ''}>已结款</option>
       </select>`;
@@ -247,7 +248,7 @@
 
     renderStatusSelect(f) {
       const status = f.publishStatus === 'published' ? 'published' : 'pending';
-      return `<select class="finance-status-select ${status}" data-id="${f.id}" data-action="status" aria-label="修改发布状态">
+      return `<select class="finance-status-select ${status}" style="width:64px;max-width:64px;flex:0 0 64px;" data-id="${f.id}" data-action="status" aria-label="修改发布状态">
         <option value="pending" ${status === 'pending' ? 'selected' : ''}>待发布</option>
         <option value="published" ${status === 'published' ? 'selected' : ''}>已发布</option>
       </select>`;

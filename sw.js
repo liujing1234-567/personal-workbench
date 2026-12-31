@@ -1,23 +1,23 @@
 // Service Worker - 离线缓存
-const CACHE_NAME = 'workbench-v6-20261231-1658';
+const CACHE_NAME = 'workbench-v7-20261231-1703';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json?v=20261231-1658',
-  './css/style.css?v=20261231-1658',
-  './data/seed.js?v=20261231-1658',
-  './js/store.js?v=20261231-1658',
-  './js/voice.js?v=20261231-1658',
-  './js/tasks.js?v=20261231-1658',
-  './js/topics.js?v=20261231-1658',
-  './js/inspiration.js?v=20261231-1658',
-  './js/finance.js?v=20261231-1658',
-  './js/publish.js?v=20261231-1658',
-  './js/config.js?v=20261231-1658',
-  './js/sync.js?v=20261231-1658',
-  './js/app.js?v=20261231-1658',
-  './icons/icon-192.png?v=20261231-1658',
-  './icons/icon-512.png?v=20261231-1658'
+  './manifest.json?v=20261231-1703',
+  './css/style.css?v=20261231-1703',
+  './data/seed.js?v=20261231-1703',
+  './js/store.js?v=20261231-1703',
+  './js/voice.js?v=20261231-1703',
+  './js/tasks.js?v=20261231-1703',
+  './js/topics.js?v=20261231-1703',
+  './js/inspiration.js?v=20261231-1703',
+  './js/finance.js?v=20261231-1703',
+  './js/publish.js?v=20261231-1703',
+  './js/config.js?v=20261231-1703',
+  './js/sync.js?v=20261231-1703',
+  './js/app.js?v=20261231-1703',
+  './icons/icon-192.png?v=20261231-1703',
+  './icons/icon-512.png?v=20261231-1703'
 ];
 
 self.addEventListener('install', (event) => {
