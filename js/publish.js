@@ -205,16 +205,12 @@
       let monthsHtml = '';
       for (let m = 1; m <= 12; m++) {
         const mm = year + '-' + String(m).padStart(2, '0');
-        const daysInMonth = new Date(Number(year), m, 0).getDate();
         let rowHtml = '<td class="pub-y-cell pub-y-label">' + m + '月</td>';
         for (const acc of this.accounts) {
           const rec = Store.getPublishMonth(acc.id, mm);
           const done = Object.keys(rec).filter(d => rec[d]).length;
-          const pct = daysInMonth > 0 ? Math.round((done / daysInMonth) * 100) : 0;
-          const barW = Math.min(pct, 100);
           rowHtml += '<td class="pub-y-cell">' +
-            '<div class="pub-y-bar-wrap"><div class="pub-y-bar" style="width:' + barW + '%;background:' + acc.color + '"></div></div>' +
-            '<span class="pub-y-text">' + done + '天/' + pct + '%</span></td>';
+            '<span class="pub-y-text">已更新 <b style="color:' + acc.color + '">' + done + '</b> 天</span></td>';
         }
         monthsHtml += '<tr>' + rowHtml + '</tr>';
       }
