@@ -107,20 +107,6 @@
                 <option value="other">其他（计入总收入，不计合作数）</option>
               </select>
             </div>
-            <div class="field" id="recPublishStatusField">
-              <label class="field-label">发布状态</label>
-              <select class="select" id="recPublishStatus">
-                <option value="pending">待发布</option>
-                <option value="published">已发布</option>
-              </select>
-            </div>
-            <div class="field" id="recPaymentStatusField">
-              <label class="field-label">结款状态</label>
-              <select class="select" id="recPaymentStatus">
-                <option value="pending">待结款</option>
-                <option value="paid">已结款</option>
-              </select>
-            </div>
             <div class="field">
               <label class="field-label">收入金额（元）</label>
               <input type="number" class="input" id="recAmount" placeholder="0" min="0" step="0.01" />
@@ -184,9 +170,8 @@
     renderDetailItem(f) {
       const p = this.platformLabels[f.platform] || { name: f.platform, cls: '' };
       return `
-        <div class="finance-item detail-item ${f.done ? 'done' : ''} ${this.getStatusClass(f)}">
-          ${String(f.date || '').startsWith('2026') ? `<button class="finance-check ${f.done ? 'done' : ''}" data-id="${f.id}" data-action="check" aria-label="标记完成">✓</button>` : ''}
-          ${this.renderStatusGroup(f)}
+        <div class="finance-item detail-item ${f.done ? 'done' : ''}">
+          <button class="finance-check ${f.done ? 'done' : ''}" data-id="${f.id}" data-action="check" aria-label="标记完成">✓</button>
           <div class="finance-info">
             <div class="finance-name">${this.escape(f.name)}</div>
             <div class="finance-meta">
@@ -259,9 +244,8 @@
       return list.map(f => {
         const p = this.platformLabels[f.platform] || { name: f.platform, cls: '' };
         return `
-          <div class="finance-item ${f.done ? 'done' : ''} ${this.getStatusClass(f)}">
-            ${String(f.date || '').startsWith('2026') ? `<button class="finance-check ${f.done ? 'done' : ''}" data-id="${f.id}" data-action="check" aria-label="标记完成">✓</button>` : ''}
-            ${this.renderStatusGroup(f)}
+          <div class="finance-item ${f.done ? 'done' : ''}">
+            <button class="finance-check ${f.done ? 'done' : ''}" data-id="${f.id}" data-action="check" aria-label="标记完成">✓</button>
             <div class="finance-info">
               <div class="finance-name">${this.escape(f.name)}</div>
               <div class="finance-meta">
@@ -284,10 +268,6 @@
       const list = document.getElementById('financeList');
       const monthlyList = document.getElementById('monthlyList');
       const yearTabs = document.getElementById('financeYearTabs');
-      const recPlatform = document.getElementById('recPlatform');
-      if (recPlatform) recPlatform.onchange = () => this.syncPublishStatusField();
-      const recMonth = document.getElementById('recMonth');
-      if (recMonth) recMonth.onchange = () => this.syncPublishStatusField();
 
       if (yearTabs) {
         yearTabs.onclick = (e) => {
@@ -320,7 +300,6 @@
         this.state.showForm = true;
         this.state.editingId = null;
         this.render();
-        this.syncPublishStatusField();
         setTimeout(() => document.getElementById('recName').focus(), 100);
       };
       const hideForm = () => {
@@ -340,9 +319,6 @@
         setTimeout(() => {
           document.getElementById('recName').value = item.name;
           document.getElementById('recPlatform').value = item.platform;
-          document.getElementById('recPublishStatus').value = item.publishStatus === 'published' ? 'published' : 'pending';
-          document.getElementById('recPaymentStatus').value = item.paymentStatus === 'paid' ? 'paid' : 'pending';
-          this.syncPublishStatusField();
           document.getElementById('recAmount').value = item.amount;
           document.getElementById('recMonth').value = item.date;
           document.getElementById('recName').focus();
@@ -355,8 +331,6 @@
       saveBtn.onclick = () => {
         const name = document.getElementById('recName').value.trim();
         const platform = document.getElementById('recPlatform').value;
-        const publishStatus = document.getElementById('recPublishStatus').value;
-        const paymentStatus = document.getElementById('recPaymentStatus').value;
         const amount = document.getElementById('recAmount').value;
         const monthVal = document.getElementById('recMonth').value;
 
@@ -367,15 +341,11 @@
         if (this.state.editingId) {
           Store.updateFinance(this.state.editingId, {
             name, platform, amount: Number(amount), date: monthVal,
-            ...(this.supportsPublishStatus(platform, monthVal) ? { publishStatus } : {}),
-            ...(this.supportsPaymentStatus(monthVal) ? { paymentStatus } : {})
           });
           App.toast('已修改 ✓');
         } else {
           Store.addFinance({
             name, platform, amount: Number(amount), date: monthVal,
-            ...(this.supportsPublishStatus(platform, monthVal) ? { publishStatus } : {}),
-            ...(this.supportsPaymentStatus(monthVal) ? { paymentStatus } : {})
           });
           App.toast('收入记录已添加 💰');
         }
@@ -387,14 +357,7 @@
       };
 
       // 本月明细操作
-      list.onchange = (e) => {
-        const statusSelect = e.target.closest('[data-action="status"]');
-        if (statusSelect) return this.updatePublishStatus(statusSelect.dataset.id, statusSelect.value);
-        const paymentSelect = e.target.closest('[data-action="payment-status"]');
-        if (paymentSelect) return this.updatePaymentStatus(paymentSelect.dataset.id, paymentSelect.value);
-      };
       list.onclick = (e) => {
-        if (e.target.closest('[data-action="status"], [data-action="payment-status"]')) return;
         const checkBtn = e.target.closest('[data-action="check"]');
         if (checkBtn) {
           this.toggleDone(checkBtn.dataset.id);
@@ -414,14 +377,7 @@
       };
 
       // 每月汇总行：展开/收起 + 明细操作
-      monthlyList.onchange = (e) => {
-        const statusSelect = e.target.closest('[data-action="status"]');
-        if (statusSelect) return this.updatePublishStatus(statusSelect.dataset.id, statusSelect.value);
-        const paymentSelect = e.target.closest('[data-action="payment-status"]');
-        if (paymentSelect) return this.updatePaymentStatus(paymentSelect.dataset.id, paymentSelect.value);
-      };
       monthlyList.onclick = (e) => {
-        if (e.target.closest('[data-action="status"], [data-action="payment-status"]')) return;
         const checkBtn = e.target.closest('[data-action="check"]');
         if (checkBtn) {
           this.toggleDone(checkBtn.dataset.id);

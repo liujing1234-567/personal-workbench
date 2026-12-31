@@ -13,7 +13,7 @@
     init() {
       // 注册 Service Worker
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('sw.js?v=20261231-1704', { updateViaCache: 'none' }).then(reg => { if (reg.update) reg.update(); }).catch(() => {});
+        navigator.serviceWorker.register('sw.js?v=20261231-1757', { updateViaCache: 'none' }).then(reg => { if (reg.update) reg.update(); }).catch(() => {});
       }
 
       this.bindDrawer();
