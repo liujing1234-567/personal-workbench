@@ -1832,3 +1832,8 @@ input, textarea, select {
   flex: 0 0 auto;
   margin-left: 0;
 }
+
+.finance-item > .finance-status-select {
+  margin-left: 0;
+  flex: 0 0 auto;
+}

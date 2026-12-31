@@ -179,14 +179,12 @@
       return `
         <div class="finance-item detail-item ${f.done ? 'done' : ''}">
           <button class="finance-check ${f.done ? 'done' : ''}" data-id="${f.id}" data-action="check" aria-label="标记完成">✓</button>
+          ${this.supportsPublishStatus(f.platform, f.date) ? this.renderStatusSelect(f) : ''}
           <div class="finance-info">
-            <div class="finance-name-row">
-                ${this.supportsPublishStatus(f.platform, f.date) ? this.renderStatusSelect(f) : ''}
-                <div class="finance-name">${this.escape(f.name)}</div>
-              </div>
-              <div class="finance-meta">
-                <span class="platform-tag ${p.cls}">${p.name}</span>
-              </div>
+            <div class="finance-name">${this.escape(f.name)}</div>
+            <div class="finance-meta">
+              <span class="platform-tag ${p.cls}">${p.name}</span>
+            </div>
           </div>
           <div class="finance-amount">¥${Number(f.amount).toLocaleString()}</div>
           <button class="finance-edit" data-id="${f.id}" data-action="edit" aria-label="修改">✏️</button>
@@ -222,11 +220,9 @@
         return `
           <div class="finance-item ${f.done ? 'done' : ''}">
             <button class="finance-check ${f.done ? 'done' : ''}" data-id="${f.id}" data-action="check" aria-label="标记完成">✓</button>
+            ${this.supportsPublishStatus(f.platform, f.date) ? this.renderStatusSelect(f) : ''}
             <div class="finance-info">
-              <div class="finance-name-row">
-                ${this.supportsPublishStatus(f.platform, f.date) ? this.renderStatusSelect(f) : ''}
-                <div class="finance-name">${this.escape(f.name)}</div>
-              </div>
+              <div class="finance-name">${this.escape(f.name)}</div>
               <div class="finance-meta">
                 <span class="platform-tag ${p.cls}">${p.name}</span>
               </div>
