@@ -107,7 +107,7 @@
                 <option value="other">其他（计入总收入，不计合作数）</option>
               </select>
             </div>
-            <div class="field">
+            <div class="field" id="recPublishStatusField">
               <label class="field-label">发布状态</label>
               <select class="select" id="recPublishStatus">
                 <option value="pending">待发布</option>
@@ -183,7 +183,7 @@
             <div class="finance-name">${this.escape(f.name)}</div>
             <div class="finance-meta">
               <span class="platform-tag ${p.cls}">${p.name}</span>
-                ${this.renderStatusSelect(f)}
+                ${this.supportsPublishStatus(f.platform) ? this.renderStatusSelect(f) : ''}
             </div>
           </div>
           <div class="finance-amount">¥${Number(f.amount).toLocaleString()}</div>
@@ -191,6 +191,18 @@
           <div class="finance-delete" data-id="${f.id}" data-action="delete" aria-label="删除">×</div>
         </div>
       `;
+    },
+
+    supportsPublishStatus(platform) {
+      return platform === 'xhs' || platform === 'dy';
+    },
+
+    syncPublishStatusField() {
+      const platform = document.getElementById('recPlatform');
+      const field = document.getElementById('recPublishStatusField');
+      if (platform && field) {
+        field.style.display = this.supportsPublishStatus(platform.value) ? '' : 'none';
+      }
     },
 
     renderStatusSelect(f) {
@@ -211,7 +223,7 @@
               <div class="finance-name">${this.escape(f.name)}</div>
               <div class="finance-meta">
                 <span class="platform-tag ${p.cls}">${p.name}</span>
-                ${this.renderStatusSelect(f)}
+                ${this.supportsPublishStatus(f.platform) ? this.renderStatusSelect(f) : ''}
               </div>
             </div>
             <div class="finance-amount">¥${Number(f.amount).toLocaleString()}</div>
@@ -230,6 +242,8 @@
       const list = document.getElementById('financeList');
       const monthlyList = document.getElementById('monthlyList');
       const yearTabs = document.getElementById('financeYearTabs');
+      const recPlatform = document.getElementById('recPlatform');
+      if (recPlatform) recPlatform.onchange = () => this.syncPublishStatusField();
 
       if (yearTabs) {
         yearTabs.onclick = (e) => {
@@ -262,6 +276,7 @@
         this.state.showForm = true;
         this.state.editingId = null;
         this.render();
+        this.syncPublishStatusField();
         setTimeout(() => document.getElementById('recName').focus(), 100);
       };
       const hideForm = () => {
@@ -282,6 +297,7 @@
           document.getElementById('recName').value = item.name;
           document.getElementById('recPlatform').value = item.platform;
           document.getElementById('recPublishStatus').value = item.publishStatus === 'published' ? 'published' : 'pending';
+          this.syncPublishStatusField();
           document.getElementById('recAmount').value = item.amount;
           document.getElementById('recMonth').value = item.date;
           document.getElementById('recName').focus();
@@ -303,10 +319,16 @@
         if (!monthVal) return App.toast('请选择月份');
 
         if (this.state.editingId) {
-          Store.updateFinance(this.state.editingId, { name, platform, publishStatus, amount: Number(amount), date: monthVal });
+          Store.updateFinance(this.state.editingId, {
+            name, platform, amount: Number(amount), date: monthVal,
+            ...(this.supportsPublishStatus(platform) ? { publishStatus } : {})
+          });
           App.toast('已修改 ✓');
         } else {
-          Store.addFinance({ name, platform, publishStatus, amount: Number(amount), date: monthVal });
+          Store.addFinance({
+            name, platform, amount: Number(amount), date: monthVal,
+            ...(this.supportsPublishStatus(platform) ? { publishStatus } : {})
+          });
           App.toast('收入记录已添加 💰');
         }
         this.state.editingId = null;
